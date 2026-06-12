@@ -1,5 +1,3 @@
-# ExampleHR Time-Off Platform
-
 ## Copilot Agent Execution Plan
 
 Before starting any implementation, read:
@@ -206,6 +204,53 @@ Deliverables:
 When complete:
 
 Run tests and summarize results.
+
+---
+
+# Phase 6.5 — UI Foundation
+
+Goal:
+
+Implement all screens defined in:
+
+docs/WIREFRAMES.md
+
+Requirements:
+
+Create routes:
+
+- /
+- /manager
+
+Employee Page must render:
+
+- Employee Selector
+- BalanceList
+- BalanceCard
+- RequestForm
+
+Manager Page must render:
+
+- ApprovalQueue
+- RequestRow
+
+All UI must be implemented using:
+
+- Shadcn UI
+- TailwindCSS
+
+No placeholder screens allowed.
+
+Deliverables:
+
+- Fully navigable application
+- Responsive layouts
+- Loading states
+- Empty states
+
+When complete:
+
+Generate implementation summary and wait for approval.
 
 ---
 

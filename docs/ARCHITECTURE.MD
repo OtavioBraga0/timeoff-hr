@@ -1,166 +1,196 @@
-# ExampleHR Time-Off Platform
+# 1. Architectural Overview
 
-## Architecture Document
+The platform operates in an eventually consistent environment.
 
-Version: 1.0
+The HCM system owns all balance data and is considered the authoritative source of truth.
+
+The frontend exists primarily to:
+
+- display balance information
+- initiate user actions
+- predict outcomes through optimistic updates
+- reconcile predictions against authoritative data
+
+The architecture is intentionally designed around reliability under inconsistent backend behavior.
 
 ---
 
-# 1. Architectural Principles
+# 2. Architectural Principles
 
-The architecture must prioritize:
+The architecture prioritizes:
 
-1. Correctness over convenience
-2. Explicit state transitions
-3. Recoverability from HCM inconsistencies
+1. Correctness
+2. Recoverability
+3. Explicit State Ownership
 4. Testability
-5. Separation of concerns
-6. Predictable data flow
+5. Maintainability
 
-The HCM system is the authoritative source of truth.
+The architecture does not prioritize:
 
-Frontend state should always be treated as a temporary representation.
+- minimizing files
+- minimizing abstractions
+- shortest implementation
 
 ---
 
-# 2. Technology Stack
+# 3. System Context
+
+```text
+User
+  │
+  ▼
+React Components
+  │
+  ▼
+Feature Hooks
+  │
+  ▼
+TanStack Query
+  │
+  ▼
+Service Layer
+  │
+  ▼
+Mock HCM API
+```
+
+Every layer has a single responsibility.
+
+No layer may bypass another.
+
+---
+
+# 4. Responsibility Matrix
+
+| Layer          | Responsibility          |
+| -------------- | ----------------------- |
+| UI Components  | Rendering               |
+| Feature Hooks  | Workflow orchestration  |
+| TanStack Query | Server-state management |
+| Services       | API communication       |
+| HCM            | Source of truth         |
+
+---
+
+# 5. Technology Decisions
 
 ## Framework
 
-- Next.js 16
-- App Router
-- React 19
-- TypeScript Strict Mode
+Selected:
 
----
-
-## Styling
-
-- TailwindCSS
-- Shadcn UI
+- Next.js App Router
 
 Reason:
 
-- Fast development
-- Accessibility support
-- Consistent design system
+- Modern React architecture
+- Route handlers for mock HCM
+- Strong TypeScript support
 
 ---
 
-## Forms
+## State Management
+
+Selected:
+
+- TanStack Query
+
+Reason:
+
+The application's primary challenge is server-state synchronization.
+
+Features required:
+
+- optimistic updates
+- cache invalidation
+- background refresh
+- mutation lifecycle
+- rollback support
+
+TanStack Query directly solves these concerns.
+
+---
+
+## Form Management
+
+Selected:
 
 - React Hook Form
 - Zod
 
 Reason:
 
-- Type-safe validation
+- Type safety
+- Validation consistency
 - Excellent performance
-- Easy testing
 
 ---
 
-## Server State
+# 6. High-Level Data Flow
 
-- TanStack Query v5
-
-Reason:
-
-The platform revolves around:
-
-- Background synchronization
-- Optimistic updates
-- Cache invalidation
-- Data reconciliation
-
-TanStack Query is the best fit.
-
----
-
-## Client State
-
-Use:
-
-- React Context
-- Local component state
-
-Do NOT use:
-
-- Redux
-- Zustand
-- MobX
-
-Reason:
-
-No complex global client state exists.
-
-Most application state originates from the server.
-
----
-
-## Testing
-
-Unit Tests
-
-- Vitest
-
-Component Tests
-
-- React Testing Library
-
-Integration Tests
-
-- Vitest
-- MSW
-
-End-to-End Tests
-
-- Playwright
-
----
-
-# 3. High-Level Architecture
+Read operations:
 
 ```text
-Browser
-    │
-    ▼
-Next.js UI Layer
-    │
-    ▼
-TanStack Query Layer
-    │
-    ▼
-HCM Service Layer
-    │
-    ▼
-Mock HCM API
+HCM
+ ↓
+
+Service Layer
+ ↓
+
+TanStack Query
+ ↓
+
+Hooks
+ ↓
+
+Components
 ```
 
 ---
 
-# 4. Project Structure
+Mutation operations:
+
+```text
+User Action
+ ↓
+
+Hook
+ ↓
+
+Optimistic Update
+ ↓
+
+Service Layer
+ ↓
+
+HCM
+ ↓
+
+Reconciliation
+ ↓
+
+Confirm OR Rollback
+```
+
+---
+
+# 7. Project Structure
 
 ```text
 src/
 
 ├── app
 │
-├── components
-│
 ├── features
+│
+├── shared
 │
 ├── services
 │
-├── hooks
-│
 ├── providers
-│
-├── lib
 │
 ├── types
 │
-├── stories
+├── lib
 │
 ├── mocks
 │
@@ -169,190 +199,135 @@ src/
 
 ---
 
-# 5. Feature-Based Organization
-
-Organize business logic by feature.
+# 8. Feature-Based Organization
 
 ```text
 features/
 
 ├── employee
-│
 ├── manager
-│
 ├── balances
-│
 ├── requests
-│
 └── hcm
 ```
 
-Avoid organizing by file type.
+Business logic must remain inside features.
 
-Do not create:
-
-```text
-components/
-hooks/
-services/
-```
-
-filled with unrelated business logic.
-
-Business logic belongs to features.
+Avoid generic folders filled with unrelated files.
 
 ---
 
-# 6. Directory Structure
+# 9. Component Tree Mapping
 
-## Employee
+This section maps the component tree to architectural responsibilities.
 
-```text
-features/employee
-
-├── components
-├── hooks
-├── services
-├── schemas
-├── stories
-└── tests
-```
-
----
-
-## Manager
-
-```text
-features/manager
-
-├── components
-├── hooks
-├── services
-├── stories
-└── tests
-```
-
----
-
-## Balances
-
-```text
-features/balances
-
-├── api
-├── hooks
-├── services
-├── state
-├── stories
-└── tests
-```
-
----
-
-# 7. Component Architecture
-
-Follow a layered component model.
-
----
-
-## Page Components
-
-Responsible for:
-
-- Layout
-- Route composition
-
-Must not contain business logic.
-
-Example:
+## Employee Experience
 
 ```text
 EmployeePage
+
+ ├── BalanceList
+
+ │     ├── BalanceCard
+ │     ├── BalanceCard
+ │     └── BalanceCard
+
+ └── RequestForm
+```
+
+### EmployeePage
+
+Responsibilities:
+
+- route composition
+- layout
+
+Must not contain business logic.
+
+---
+
+### BalanceList
+
+Responsibilities:
+
+- consume read hooks
+- render balance collection
+
+---
+
+### BalanceCard
+
+Responsibilities:
+
+- presentation only
+
+Must remain stateless.
+
+---
+
+### RequestForm
+
+Responsibilities:
+
+- initiate mutations
+
+Must not contain reconciliation logic.
+
+---
+
+## Manager Experience
+
+```text
 ManagerPage
+
+ └── ApprovalQueue
+
+        ├── RequestRow
+        ├── RequestRow
+        └── RequestRow
 ```
+
+### ApprovalQueue
+
+Responsibilities:
+
+- consume manager hooks
+- orchestrate approvals
 
 ---
 
-## Feature Components
+### RequestRow
 
-Responsible for:
+Responsibilities:
 
-- Business workflows
-
-Examples:
-
-```text
-BalanceList
-RequestForm
-ApprovalQueue
-```
+- presentation
+- user actions
 
 ---
 
-## Shared Components
+# 10. Service Architecture
 
-Reusable UI only.
+Services represent the API boundary.
 
-Examples:
+Components never call fetch directly.
 
-```text
-Button
-Badge
-Toast
-Dialog
-Skeleton
-```
-
-Shared components must not contain business rules.
-
----
-
-# 8. Data Flow
-
-The application follows a unidirectional data flow.
-
-```text
-HCM
- ↓
-
-TanStack Query
-
- ↓
-
-Feature Hooks
-
- ↓
-
-Feature Components
-
- ↓
-
-UI
-```
-
-Components never call APIs directly.
-
-All API access goes through hooks and services.
-
----
-
-# 9. Service Layer
-
-Every API interaction must go through services.
-
-Example:
-
-```text
-services/hcm
-```
-
-Functions:
+## Balance Service
 
 ```ts
 getBalances();
 
 getBalance();
+```
 
+Purpose:
+
+Read balance data.
+
+---
+
+## Request Service
+
+```ts
 submitRequest();
 
 approveRequest();
@@ -360,369 +335,400 @@ approveRequest();
 denyRequest();
 ```
 
-Components must never use fetch directly.
-
----
-
-# 10. Query Layer
-
-All server state is managed through TanStack Query.
-
----
-
-## Query Keys
-
-```ts
-["balances"][("balance", employeeId, locationId)]["requests"][
-  "pendingRequests"
-];
-```
-
-These keys are considered canonical.
-
----
-
-# 11. Cache Ownership
-
-The cache is not a source of truth.
-
-The cache exists only to:
-
-- Improve responsiveness
-- Reduce network traffic
-- Support optimistic updates
-
-Every critical action must be verified against HCM.
-
----
-
-# 12. Optimistic Mutation Architecture
-
-Mutations must follow this lifecycle.
-
-```text
-onMutate
-     ↓
-
-Optimistic Update
-
-     ↓
-
-Server Request
-
-     ↓
-
-Reconciliation
-
-     ↓
-
-Confirm or Rollback
-```
-
-This flow must be implemented consistently across the platform.
-
----
-
-# 13. Reconciliation Layer
-
-A dedicated reconciliation service must exist.
-
 Purpose:
 
-Detect inconsistencies between:
+Execute mutations.
 
-- Optimistic cache
-- Authoritative HCM state
+---
 
-Example:
-
-```text
-services/reconciliation
-```
-
-Functions:
+## Reconciliation Service
 
 ```ts
 reconcileBalance();
 
-verifyRequest();
+verifyMutation();
 
 resolveConflict();
 ```
 
-All reconciliation logic should remain outside UI components.
+Purpose:
+
+Guarantee consistency.
 
 ---
 
-# 14. Polling Strategy
+# 11. Query Architecture
 
-Balances must be refreshed periodically.
+All server state is managed through TanStack Query.
 
-Recommended interval:
+## Query Keys
 
-15 seconds
-
-Polling should occur only for visible balances.
-
-Polling implementation belongs inside custom hooks.
-
-Example:
+Canonical query keys:
 
 ```ts
-useBalance();
+['balances'][('balance', employeeId, locationId)]['requests']['pendingRequests'];
 ```
 
----
-
-# 15. State Machines
-
-Request lifecycle should be represented explicitly.
-
-Allowed states:
-
-```ts
-type RequestStatus =
-  | "pending"
-  | "reconciling"
-  | "approved"
-  | "denied"
-  | "rollback";
-```
-
-Avoid boolean flags.
-
-Do not use:
-
-```ts
-isLoading;
-isApproved;
-isDenied;
-```
-
-when a state machine better represents behavior.
+These keys must not be modified.
 
 ---
 
-# 16. Error Boundaries
+# 12. Cache Ownership
 
-The application must implement:
+The cache is not authoritative.
 
-## Route Error Boundary
+The cache exists only to:
 
-For page-level failures.
+- improve responsiveness
+- support optimistic updates
+- reduce network traffic
 
----
-
-## Query Error Handling
-
-For API failures.
+Every critical operation must eventually validate against HCM.
 
 ---
 
-## Form Error Handling
+# 13. Optimistic Update Architecture
 
-For validation failures.
+Optimistic updates are required.
 
----
-
-# 17. Notification System
-
-Use toast notifications.
-
-Events:
-
-- Request submitted
-- Request approved
-- Request denied
-- Balance refreshed
-- Rollback performed
-- Conflict detected
-
-Notifications should originate from mutation handlers.
-
-Not from page components.
-
----
-
-# 18. Storybook Architecture
-
-Stories belong near their feature.
-
-Example:
+Lifecycle:
 
 ```text
-features/balances/stories
-```
+Mutation Start
+      │
+      ▼
 
-Avoid one global stories folder.
+onMutate
 
----
+      │
+      ▼
 
-# 19. Mock HCM Architecture
+Optimistic Cache Update
 
-The mock HCM must be treated like a real backend.
+      │
+      ▼
 
-Implementation:
+API Request
 
-```text
-app/api/hcm
-```
+      │
+      ▼
 
-Route Handlers:
+Reconciliation
 
-```text
-GET /balances
+      │
+      ▼
 
-GET /balance
-
-POST /request
-
-POST /approve
-
-POST /deny
+Confirm OR Rollback
 ```
 
 ---
 
-# 20. Chaos Engine
+# 14. Reconciliation Architecture
 
-Create a dedicated module.
-
-```text
-lib/chaos-engine
-```
+Reconciliation exists because optimistic state may be incorrect.
 
 Responsibilities:
 
-- Anniversary bonus
-- Silent failures
-- Delays
-- Conflict simulation
+- detect silent failures
+- detect stale balances
+- detect version conflicts
+- restore authoritative state
 
-The rest of the application should not know how failures are generated.
+Flow:
+
+```text
+Read Authoritative Balance
+          │
+          ▼
+
+Compare Versions
+          │
+          ▼
+
+Compare Expected State
+          │
+          ▼
+
+Resolve Outcome
+```
+
+Possible outcomes:
+
+```ts
+confirmed;
+
+rollback;
+
+conflict;
+```
 
 ---
 
-# 21. Accessibility Architecture
+# 15. Background Refresh Architecture
 
-Every interactive component must support:
+Balances may change externally.
 
-- Keyboard navigation
-- Focus management
-- Screen readers
+Examples:
 
-Status updates must use:
+- anniversary bonus
+- administrative adjustment
+- manual correction
 
-ARIA live regions
+The frontend must detect these changes.
 
-for balance changes and request status changes.
+Selected Strategy:
+
+Polling
+
+Interval:
+
+```ts
+15000;
+```
+
+milliseconds.
+
+Polling Responsibilities:
+
+- refresh balances
+- update cache
+- notify users
 
 ---
 
-# 22. Testing Architecture
+# 16. Background Refresh During In-Flight Mutations
+
+Scenario:
+
+```text
+Balance = 10
+
+User requests 2
+
+Optimistic = 8
+
+Before reconciliation:
+
+Anniversary Bonus = +5
+
+Authoritative = 15
+```
+
+Decision:
+
+Authoritative data wins.
+
+The system must:
+
+1. discard optimistic assumptions
+2. refresh balance
+3. notify the user
+
+This prevents impossible state combinations.
+
+---
+
+# 17. Versioning Strategy
+
+Each balance contains:
+
+```ts
+version: number;
+```
+
+Whenever balance changes:
+
+```ts
+version += 1;
+```
+
+Used for:
+
+- conflict detection
+- stale data detection
+- reconciliation
+
+---
+
+# 18. Error Architecture
+
+Errors are categorized.
+
+## Validation Errors
+
+Examples:
+
+- invalid location
+- invalid request
+
+---
+
+## Business Errors
+
+Examples:
+
+- insufficient balance
+- balance conflict
+
+---
+
+## Infrastructure Errors
+
+Examples:
+
+- timeout
+- network failure
+- HCM unavailable
+
+Each category must be handled independently.
+
+---
+
+# 19. Notification Architecture
+
+Notifications are triggered by mutations.
+
+Examples:
+
+- request submitted
+- request approved
+- rollback performed
+- balance refreshed
+- conflict detected
+
+Notifications must originate from hooks.
+
+Not components.
+
+---
+
+# 20. Testing Architecture
+
+Business logic must remain outside components because business logic requires testing.
+
+Testing layers:
+
+```text
+Unit
+  ↓
+
+Component
+  ↓
+
+Integration
+  ↓
+
+E2E
+```
+
+Each layer protects a different class of regressions.
 
 ## Unit Tests
 
-Co-located with implementation.
+Protect:
 
-Example:
-
-```text
-useBalance.ts
-useBalance.test.ts
-```
+- reconciliation
+- rollback logic
+- business rules
 
 ---
 
 ## Component Tests
 
-Near component.
+Protect:
 
-Example:
-
-```text
-BalanceCard.tsx
-BalanceCard.test.tsx
-```
+- rendering
+- interactions
 
 ---
 
 ## Integration Tests
 
-Centralized.
+Protect:
 
-```text
-tests/integration
-```
+- frontend/backend communication
 
 ---
 
 ## E2E Tests
 
+Protect:
+
+- user workflows
+
+---
+
+# 21. Storybook Architecture
+
+Storybook is considered part of the architecture.
+
+Purpose:
+
+- executable documentation
+- visual regression protection
+- state catalog
+
+Required states include:
+
+- loading
+- stale
+- optimistic
+- rollback
+- conflict
+- refreshed
+
+---
+
+# 22. Dependency Rules
+
+Allowed:
+
 ```text
-tests/e2e
+Page
+ ↓
+
+Feature
+ ↓
+
+Hook
+ ↓
+
+Service
+ ↓
+
+HCM
+```
+
+Forbidden:
+
+```text
+Component → Fetch
+
+Component → HCM
+
+Feature → Feature
+
+Shared UI → Business Logic
 ```
 
 ---
 
-# 23. Dependency Rules
-
-Allowed:
-
-Page
-→ Feature
-
-Feature
-→ Services
-
-Feature
-→ Shared UI
-
-Services
-→ API
-
-Forbidden:
-
-Shared UI
-→ Features
-
-Features
-→ Other Features
-
-Pages
-→ API
-
-Components
-→ Fetch
-
-These rules prevent architectural drift.
-
----
-
-# 24. Definition of Done
+# 23. Definition of Done
 
 A feature is complete only when:
 
-- UI implemented
-- Loading state implemented
-- Error state implemented
-- Storybook story created
-- Unit tests created
-- Integration tests created
-- Accessibility verified
-
-No feature may be considered complete without tests.
+- implementation exists
+- tests exist
+- stories exist
+- accessibility verified
+- documentation updated
 
 ---
 
-# 25. Architectural Guiding Principle
+# 24. Architectural Guiding Principle
 
-All business logic must live outside UI components.
+The frontend may temporarily predict the future.
 
-Components render state.
+The HCM system defines reality.
 
-Services execute behavior.
-
-Hooks orchestrate workflows.
-
-The HCM system remains the ultimate source of truth.
+Whenever prediction and reality disagree, reality wins.

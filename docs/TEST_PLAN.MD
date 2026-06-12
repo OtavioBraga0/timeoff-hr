@@ -1,11 +1,3 @@
-# ExampleHR Time-Off Platform
-
-## Test Strategy & Validation Plan
-
-Version: 1.0
-
----
-
 # 1. Purpose
 
 This document defines the testing strategy for the ExampleHR Time-Off platform.

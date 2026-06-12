@@ -1,11 +1,3 @@
-# ExampleHR Time-Off Platform
-
-## API Specification
-
-Version: 1.0
-
----
-
 # 1. Overview
 
 This document defines the API contracts used by the ExampleHR frontend.
@@ -73,7 +65,7 @@ type TimeOffRequest = {
 
   requestedDays: number;
 
-  status: "pending" | "approved" | "denied";
+  status: 'pending' | 'approved' | 'denied';
 
   createdAt: string;
 };
