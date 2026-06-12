@@ -1,0 +1,22 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+
+export default function Home(): React.ReactElement {
+  const router = useRouter();
+
+  useEffect(() => {
+    // Redirect to employee page by default
+    router.push('/employee');
+  }, [router]);
+
+  return (
+    <div className="flex items-center justify-center min-h-screen">
+      <div className="text-center">
+        <h1 className="text-2xl font-bold mb-4">ExampleHR Time-Off Platform</h1>
+        <p>Redirecting...</p>
+      </div>
+    </div>
+  );
+}
